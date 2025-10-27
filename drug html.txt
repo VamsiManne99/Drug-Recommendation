@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Drug Recommendation System — Vamsi Manne</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background: radial-gradient(circle at top, #020617 0%, #0f172a 100%);
+    color: #f8fafc;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Buttons */
+  button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s;
+  }
+  .btn-primary {
+    background: linear-gradient(90deg, #06b6d4, #10b981);
+    color: #0f172a;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+
+  /* Login Page */
+  .login-container {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at top, #0b1120, #020617);
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+    z-index: 20;
+  }
+  .login-box {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 40px 30px;
+    width: 320px;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(56,189,248,0.15);
+  }
+  .login-box h2 { color: #38bdf8; margin-bottom: 10px; }
+  .login-box p { font-size: 0.9rem; color: #94a3b8; margin-bottom: 25px; }
+  .login-box input {
+    width: 100%;
+    margin-bottom: 15px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.07);
+    color: #fff;
+    outline: none;
+  }
+  .login-box input:focus { border-color: #38bdf8; }
+  .login-error {
+    color: #f87171;
+    font-size: 0.85rem;
+    height: 18px;
+    margin-bottom: 10px;
+  }
+  .hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  /* App Layout */
+  .app { display: none; flex-direction: column; height: 100vh; overflow-y: auto; }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 40px;
+    background: rgba(2,6,23,0.85);
+    backdrop-filter: blur(10px);
+  }
+  header h1 { margin: 0; color: #38bdf8; font-size: 1.2rem; }
+  nav { display: flex; align-items: center; gap: 20px; }
+  nav a {
+    color: #94a3b8;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  nav a:hover { color: #38bdf8; }
+  .logout-btn {
+    background: rgba(56,189,248,0.1);
+    color: #38bdf8;
+    border: 1px solid rgba(56,189,248,0.3);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+  }
+  .logout-btn:hover {
+    background: #38bdf8;
+    color: #0f172a;
+  }
+
+  /* Hero */
+  section { padding: 60px 20px; text-align: center; }
+  .hero h2 { font-size: 2rem; color: #e2e8f0; }
+  .hero p {
+    color: #94a3b8;
+    max-width: 600px;
+    margin: 12px auto 25px;
+    line-height: 1.6;
+  }
+
+  /* Demo Section */
+  #demo {
+    max-width: 700px;
+    margin: 0 auto 60px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 30px;
+    box-shadow: 0 0 40px rgba(56,189,248,0.1);
+  }
+  textarea {
+    width: 100%;
+    min-height: 100px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 10px;
+    color: #fff;
+    font-size: 0.95rem;
+    resize: vertical;
+    outline: none;
+  }
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 15px;
+  }
+  .btn-mic {
+    width: 50px;
+    background: rgba(56,189,248,0.15);
+    color: #38bdf8;
+    font-size: 1.3rem;
+  }
+  .btn-mic.active {
+    background: #38bdf8;
+    color: #0f172a;
+    box-shadow: 0 0 16px #38bdf8;
+  }
+
+  /* Chat Output */
+  .chat-box {
+    margin-top: 20px;
+    background: rgba(15,23,42,0.6);
+    border-radius: 12px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 80px;
+  }
+  .user-msg, .ai-msg {
+    padding: 10px 14px;
+    border-radius: 10px;
+    max-width: 85%;
+    animation: fadeIn 0.4s ease;
+  }
+  .user-msg { align-self: flex-end; background: #38bdf8; color: #0f172a; }
+  .ai-msg { align-self: flex-start; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.2); color: #d1fae5; }
+  @keyframes fadeIn { from {opacity: 0; transform: translateY(8px);} to {opacity: 1; transform: translateY(0);} }
+
+  .loader {
+    margin: 10px auto;
+    width: 36px;
+    height: 36px;
+    border: 4px solid rgba(56,189,248,0.2);
+    border-top-color: #38bdf8;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Contact */
+  #contact { padding-bottom: 60px; }
+  .contact-links a {
+    display: inline-block;
+    margin: 8px;
+    color: #38bdf8;
+    background: rgba(56,189,248,0.1);
+    padding: 10px 16px;
+    border-radius: 8px;
+    transition: 0.3s;
+  }
+  .contact-links a:hover { background: #38bdf8; color: #0f172a; }
+
+  footer {
+    text-align: center;
+    padding: 20px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    font-size: 0.85rem;
+    color: #64748b;
+  }
+</style>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div class="login-container" id="loginPage">
+    <div class="login-box">
+      <h2>Welcome 👋</h2>
+      <p>Login to access the Drug Recommendation System</p>
+      <input type="text" id="username" placeholder="Username" />
+      <input type="password" id="password" placeholder="Password" />
+      <div class="login-error" id="loginError"></div>
+      <button class="btn-primary" id="loginBtn">Login</button>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div class="app" id="mainApp">
+    <header>
+      <h1>💊 Drug Recommendation System</h1>
+      <nav>
+        <a href="#home">Home</a>
+        <a href="#demo">Demo</a>
+        <a href="#contact">Contact</a>
+        <button class="logout-btn" id="logoutBtn">Logout</button>
+      </nav>
+    </header>
+
+    <section id="home" class="hero">
+      <h2>AI-Powered Drug Recommendation System</h2>
+      <p>Enter or speak your symptoms to get intelligent medication suggestions.<br>Developed by <strong>Vamsi Manne</strong>.</p>
+      <button class="btn-primary" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">Try the Demo</button>
+    </section>
+
+    <section id="demo">
+      <h3>Try the Demo</h3>
+      <p>Type or speak your symptoms below</p>
+      <textarea id="symptoms" placeholder="e.g., fever, cough, headache..."></textarea>
+      <div class="controls">
+        <button id="micBtn" class="btn-mic" title="Speak symptoms">🎤</button>
+        <button id="predictBtn" class="btn-primary">Predict</button>
+      </div>
+      <div id="chatBox" class="chat-box">
+        <div class="ai-msg">Hi 👋, I'm your AI health assistant. Please enter your symptoms.</div>
+      </div>
+    </section>
+
+    <section id="contact">
+      <h3>Contact</h3>
+      <p>For collaboration or inquiries:</p>
+      <div class="contact-links">
+        <a href="mailto:your.email@example.com">📧 Email</a>
+        <a href="https://github.com/your-github" target="_blank">💻 GitHub</a>
+      </div>
+    </section>
+
+    <footer>© <span id="year"></span> Vamsi Manne — Drug Recommendation System.</footer>
+  </div>
+
+<script>
+  // LOGIN / LOGOUT
+  const loginBtn = document.getElementById("loginBtn");
+  const loginError = document.getElementById("loginError");
+  const loginPage = document.getElementById("loginPage");
+  const mainApp = document.getElementById("mainApp");
+  const logoutBtn = document.getElementById("logoutBtn");
+
+  loginBtn.addEventListener("click", () => {
+    const user = document.getElementById("username").value.trim();
+    const pass = document.getElementById("password").value.trim();
+    if (user === "admin" && pass === "12345") {
+      loginError.textContent = "";
+      loginPage.classList.add("hidden");
+      setTimeout(() => {
+        loginPage.style.display = "none";
+        mainApp.style.display = "flex";
+        document.body.style.overflow = "auto";
+      }, 500);
+    } else {
+      loginError.textContent = "Invalid username or password";
+    }
+  });
+
+  logoutBtn.addEventListener("click", () => {
+    mainApp.style.display = "none";
+    loginPage.style.display = "flex";
+    document.getElementById("username").value = "";
+    document.getElementById("password").value = "";
+    document.body.style.overflow = "hidden";
+    loginPage.classList.remove("hidden");
+  });
+
+  // MAIN APP
+  document.getElementById("year").textContent = new Date().getFullYear();
+  const predictBtn = document.getElementById("predictBtn");
+  const micBtn = document.getElementById("micBtn");
+  const chatBox = document.getElementById("chatBox");
+  const symptoms = document.getElementById("symptoms");
+  const BACKEND_URL = "http://127.0.0.1:5000/predict";
+
+  let recognition;
+  if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SR();
+    recognition.lang = "en-IN";
+    recognition.interimResults = false;
+    recognition.onresult = (e) => {
+      const transcript = e.results[0][0].transcript;
+      symptoms.value = (symptoms.value + " " + transcript).trim();
+      micBtn.classList.remove("active");
+    };
+    recognition.onend = () => micBtn.classList.remove("active");
+    micBtn.addEventListener("click", () => {
+      if (micBtn.classList.contains("active")) {
+        recognition.stop();
+        micBtn.classList.remove("active");
+      } else {
+        recognition.start();
+        micBtn.classList.add("active");
+      }
+    });
+  } else {
+    micBtn.disabled = true;
+    micBtn.title = "Speech recognition not supported";
+  }
+
+  function addMessage(text, type) {
+    const msg = document.createElement("div");
+    msg.className = type === "user" ? "user-msg" : "ai-msg";
+    msg.innerHTML = text;
+    chatBox.appendChild(msg);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+  function showLoader() {
+    const loader = document.createElement("div");
+    loader.className = "loader";
+    loader.id = "loader";
+    chatBox.appendChild(loader);
+  }
+  function removeLoader() {
+    const loader = document.getElementById("loader");
+    if (loader) loader.remove();
+  }
+
+  predictBtn.addEventListener("click", async () => {
+    const text = symptoms.value.trim();
+    if (!text) {
+      addMessage("Please enter or speak symptoms first.", "ai");
+      return;
+    }
+    addMessage(text, "user");
+    showLoader();
+    try {
+      const res = await fetch(BACKEND_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symptoms: text })
+      });
+      if (!res.ok) throw new Error("Server error");
+      const data = await res.json();
+      removeLoader();
+      const disease = data.disease || "Unknown";
+      const drugs = (data.drugs && data.drugs.length)
+        ? data.drugs.join(", ")
+        : "No specific suggestions found.";
+      addMessage(`<strong>Disease:</strong> ${disease}<br><strong>Drugs:</strong> ${drugs}`, "ai");
+    } catch (err) {
+      removeLoader();
+      addMessage("⚠️ Error connecting to backend: " + err.message, "ai");
+    }
+  });
+</script>
+</body>
+</html>
